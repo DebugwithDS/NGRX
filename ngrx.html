@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NgRx Flow — Complete Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent-action: #ff6b35;
+    --accent-reducer: #7c3aed;
+    --accent-effect: #0ea5e9;
+    --accent-selector: #10b981;
+    --accent-store: #f59e0b;
+    --accent-component: #ec4899;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --code-bg: #0d0d14;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HERO */
+  header {
+    text-align: center;
+    padding: 80px 24px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-action);
+    border: 1px solid var(--accent-action);
+    padding: 6px 16px;
+    margin-bottom: 24px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  h1 {
+    font-size: clamp(42px, 7vw, 80px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    animation: fadeDown 0.7s ease 0.1s both;
+  }
+
+  h1 span { color: var(--accent-store); }
+
+  .subtitle {
+    font-size: 18px;
+    color: var(--muted);
+    margin-top: 16px;
+    font-weight: 400;
+    animation: fadeDown 0.7s ease 0.2s both;
+  }
+
+  /* FLOW DIAGRAM */
+  .flow-section {
+    padding: 60px 0;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 40px;
+    text-align: center;
+  }
+
+  .flow-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0;
+    margin-bottom: 80px;
+  }
+
+  .flow-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+
+  .flow-node:hover { transform: translateY(-4px); }
+
+  .node-box {
+    width: 110px;
+    height: 110px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    transition: all 0.3s;
+    position: relative;
+  }
+
+  .node-box::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 18px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .flow-node:hover .node-box::after { opacity: 1; }
+
+  .node-icon { font-size: 28px; }
+
+  .node-component { color: var(--accent-component); border-color: var(--accent-component); background: rgba(236,72,153,0.06); }
+  .node-action { color: var(--accent-action); border-color: var(--accent-action); background: rgba(255,107,53,0.06); }
+  .node-reducer { color: var(--accent-reducer); border-color: var(--accent-reducer); background: rgba(124,58,237,0.06); }
+  .node-store { color: var(--accent-store); border-color: var(--accent-store); background: rgba(245,158,11,0.08); width: 130px; height: 130px; }
+  .node-effect { color: var(--accent-effect); border-color: var(--accent-effect); background: rgba(14,165,233,0.06); }
+  .node-selector { color: var(--accent-selector); border-color: var(--accent-selector); background: rgba(16,185,129,0.06); }
+
+  .flow-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .arrow-line {
+    height: 2px;
+    width: 40px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .arrow-line::after {
+    content: '→';
+    position: absolute;
+    right: -6px;
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .arrow-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .arrow-component { color: var(--accent-component); }
+  .arrow-component::after { color: var(--accent-component); }
+  .arrow-action { color: var(--accent-action); }
+  .arrow-action::after { color: var(--accent-action); }
+  .arrow-reducer { color: var(--accent-reducer); }
+  .arrow-reducer::after { color: var(--accent-reducer); }
+  .arrow-selector { color: var(--accent-selector); }
+  .arrow-selector::after { color: var(--accent-selector); }
+  .arrow-effect { color: var(--accent-effect); }
+  .arrow-effect::after { color: var(--accent-effect); }
+
+  /* CONCEPT CARDS */
+  .concepts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 2px;
+    margin-bottom: 80px;
+    border: 2px solid var(--border);
+  }
+
+  .concept-card {
+    background: var(--surface);
+    padding: 32px;
+    border-right: 2px solid var(--border);
+    border-bottom: 2px solid var(--border);
+    transition: background 0.2s;
+    cursor: pointer;
+  }
+
+  .concept-card:hover { background: #15151f; }
+
+  .concept-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .concept-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .concept-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .concept-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .concept-desc {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 400;
+  }
+
+  /* CODE BLOCKS */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-x: auto;
+    white-space: pre;
+    position: relative;
+  }
+
+  .code-block .filename {
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: block;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    letter-spacing: 1px;
+  }
+
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #86efac; }
+  .cm { color: #475569; font-style: italic; }
+  .op { color: var(--accent-action); }
+  .cls { color: var(--accent-store); }
+  .dec { color: #f472b6; }
+  .prp { color: #93c5fd; }
+  .num { color: #fb923c; }
+
+  /* FULL FLOW WALKTHROUGH */
+  .walkthrough {
+    padding: 60px 0;
+  }
+
+  .walk-title {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 48px;
+  }
+
+  .walk-title span { color: var(--accent-store); }
+
+  .step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-left: 2px solid var(--border);
+    margin-left: 20px;
+  }
+
+  .step {
+    position: relative;
+    padding: 0 0 40px 40px;
+  }
+
+  .step-dot {
+    position: absolute;
+    left: -9px;
+    top: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+
+  .step-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .step-heading {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+  }
+
+  .step-body {
+    font-size: 14px;
+    color: #94a3b8;
+    line-height: 1.8;
+    margin-bottom: 20px;
+    max-width: 600px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* RULES SECTION */
+  .rules {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    padding: 48px;
+    margin-bottom: 80px;
+  }
+
+  .rules-title {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 32px;
+    letter-spacing: -1px;
+  }
+
+  .rule-item {
+    display: flex;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rule-item:last-child { border-bottom: none; }
+
+  .rule-icon {
+    font-size: 22px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .rule-text { font-size: 14px; color: #94a3b8; line-height: 1.7; font-family: 'JetBrains Mono', monospace; }
+  .rule-text strong { color: var(--text); font-family: 'Syne', sans-serif; font-size: 16px; display: block; margin-bottom: 4px; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 60px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  .animate-in.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Pulse animation for store */
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.4); }
+    50% { box-shadow: 0 0 0 12px rgba(245,158,11,0); }
+  }
+
+  .node-store { animation: pulse 3s infinite; }
+
+  /* highlight tag */
+  .hl {
+    display: inline;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+
+  .hl-c { background: rgba(236,72,153,0.15); color: var(--accent-component); }
+  .hl-a { background: rgba(255,107,53,0.15); color: var(--accent-action); }
+  .hl-r { background: rgba(124,58,237,0.15); color: var(--accent-reducer); }
+  .hl-s { background: rgba(245,158,11,0.15); color: var(--accent-store); }
+  .hl-e { background: rgba(14,165,233,0.15); color: var(--accent-effect); }
+  .hl-sel { background: rgba(16,185,129,0.15); color: var(--accent-selector); }
+
+  @media (max-width: 600px) {
+    .flow-diagram { gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .flow-arrow { display: none; }
+    .rules { padding: 24px; }
+    .concept-card { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">State Management Architecture</div>
+  <h1>NgRx <span>Complete</span><br>Flow Guide</h1>
+  <p class="subtitle">Actions → Reducers → Store → Selectors → Effects — everything explained</p>
+</header>
+
+<div class="container">
+
+  <!-- FLOW DIAGRAM -->
+  <section class="flow-section animate-in">
+    <p class="section-label">// The Unidirectional Data Flow</p>
+
+    <div class="flow-diagram">
+      <div class="flow-node">
+        <div class="node-box node-component">
+          <span class="node-icon">🖥️</span>
+          Component
+        </div>
+      </div>
+
+      <div class="flow-arrow">
+        <div class="arrow-line arrow-component"></div>
+        <span class="arrow-label">dispatch()</span>
+      </div>
+
+      <div class="flow-node">
+        <div class="node-box node-action">
+          <span class="node-icon">⚡</span>
+          Action
+        </div>
+      </div>
+
+      <div class="flow-arrow">
+        <div class="arrow-line arrow-action"></div>
+        <span class="arrow-label">listened by</span>
+      </div>
+
+      <div class="flow-node">
+        <div class="node-box node-reducer">
+          <span class="node-icon">🔄</span>
+          Reducer
+        </div>
+      </div>
+
+      <div class="flow-arrow">
+        <div class="arrow-line arrow-reducer"></div>
+        <span class="arrow-label">updates</span>
+      </div>
+
+      <div class="flow-node">
+        <div class="node-box node-store">
+          <span class="node-icon">🏪</span>
+          Store
+        </div>
+      </div>
+
+      <div class="flow-arrow">
+        <div class="arrow-line arrow-selector"></div>
+        <span class="arrow-label">via select()</span>
+      </div>
+
+      <div class="flow-node">
+        <div class="node-box node-selector">
+          <span class="node-icon">🔭</span>
+          Selector
+        </div>
+      </div>
+
+      <div class="flow-arrow">
+        <div class="arrow-line arrow-selector"></div>
+        <span class="arrow-label">Observable$</span>
+      </div>
+
+      <div class="flow-node">
+        <div class="node-box node-component">
+          <span class="node-icon">🖥️</span>
+          Component
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-bottom:60px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent-effect);">
+        <span>↕</span> Effects intercept Actions for async work (API calls, etc.)
+      </div>
+    </div>
+  </section>
+
+  <!-- CONCEPT CARDS -->
+  <section class="animate-in">
+    <p class="section-label">// Core Building Blocks</p>
+
+    <div class="concepts-grid">
+
+      <!-- COMPONENT -->
+      <div class="concept-card">
+        <div class="concept-header">
+          <div class="concept-dot" style="background:var(--accent-component)"></div>
+          <span class="concept-num">01</span>
+          <span class="concept-title" style="color:var(--accent-component)">Component</span>
+        </div>
+        <p class="concept-desc">The UI layer. It dispatches Actions to request state changes, and subscribes to Selectors to read data from the Store.</p>
+        <div class="code-block"><span class="filename">// counter.component.ts</span><span class="kw">@Component</span>({ ... })
+<span class="kw">export class</span> <span class="cls">CounterComponent</span> {
+  <span class="cm">// Read from store via selector</span>
+  <span class="prp">count</span>$ = <span class="kw">this</span>.<span class="prp">store</span>.<span class="fn">select</span>(<span class="fn">selectCount</span>);
+
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prp">store</span>: <span class="cls">Store</span>) {}
+
+  <span class="fn">increment</span>() {
+    <span class="cm">// Dispatch action to request change</span>
+    <span class="kw">this</span>.<span class="prp">store</span>.<span class="fn">dispatch</span>(<span class="fn">increment</span>());
+  }
+}</div>
+      </div>
+
+      <!-- ACTION -->
+      <div class="concept-card">
+        <div class="concept-header">
+          <div class="concept-dot" style="background:var(--accent-action)"></div>
+          <span class="concept-num">02</span>
+          <span class="concept-title" style="color:var(--accent-action)">Action</span>
+        </div>
+        <p class="concept-desc">A plain object with a unique `type` string. Think of it as an event: "something happened." It may carry a payload with extra data.</p>
+        <div class="code-block"><span class="filename">// counter.actions.ts</span><span class="kw">import</span> { <span class="fn">createAction</span>, <span class="fn">props</span> } <span class="kw">from</span> <span class="str">'@ngrx/store'</span>;
+
+<span class="cm">// Simple action — no payload</span>
+<span class="kw">export const</span> <span class="prp">increment</span> = <span class="fn">createAction</span>(
+  <span class="str">'[Counter] Increment'</span>
+);
+
+<span class="cm">// Action WITH payload</span>
+<span class="kw">export const</span> <span class="prp">loadUsersSuccess</span> = <span class="fn">createAction</span>(
+  <span class="str">'[Users API] Load Success'</span>,
+  <span class="fn">props</span>&lt;{ <span class="prp">users</span>: <span class="cls">User</span>[] }&gt;()
+);
+
+<span class="cm">// dispatched: { type: '[Counter] Increment' }</span></div>
+      </div>
+
+      <!-- REDUCER -->
+      <div class="concept-card">
+        <div class="concept-header">
+          <div class="concept-dot" style="background:var(--accent-reducer)"></div>
+          <span class="concept-num">03</span>
+          <span class="concept-title" style="color:var(--accent-reducer)">Reducer</span>
+        </div>
+        <p class="concept-desc">A pure function: (currentState, action) → newState. It must NEVER mutate state — always return a brand-new object.</p>
+        <div class="code-block"><span class="filename">// counter.reducer.ts</span><span class="kw">import</span> { <span class="fn">createReducer</span>, <span class="fn">on</span> } <span class="kw">from</span> <span class="str">'@ngrx/store'</span>;
+
+<span class="kw">interface</span> <span class="cls">CounterState</span> { <span class="prp">count</span>: <span class="kw">number</span>; }
+
+<span class="kw">const</span> <span class="prp">initialState</span>: <span class="cls">CounterState</span> = { <span class="prp">count</span>: <span class="num">0</span> };
+
+<span class="kw">export const</span> <span class="prp">counterReducer</span> = <span class="fn">createReducer</span>(
+  <span class="prp">initialState</span>,
+
+  <span class="cm">// Handle increment action</span>
+  <span class="fn">on</span>(<span class="prp">increment</span>, <span class="prp">state</span> =&gt;
+    ({ ...<span class="prp">state</span>, <span class="prp">count</span>: <span class="prp">state</span>.<span class="prp">count</span> + <span class="num">1</span> })
+  ),
+
+  <span class="cm">// Handle decrement action</span>
+  <span class="fn">on</span>(<span class="prp">decrement</span>, <span class="prp">state</span> =&gt;
+    ({ ...<span class="prp">state</span>, <span class="prp">count</span>: <span class="prp">state</span>.<span class="prp">count</span> - <span class="num">1</span> })
+  )
+);</div>
+      </div>
+
+      <!-- STORE -->
+      <div class="concept-card">
+        <div class="concept-header">
+          <div class="concept-dot" style="background:var(--accent-store)"></div>
+          <span class="concept-num">04</span>
+          <span class="concept-title" style="color:var(--accent-store)">Store</span>
+        </div>
+        <p class="concept-desc">The single source of truth — a global RxJS Observable tree. You never modify it directly. Register it once in AppModule or via provideStore().</p>
+        <div class="code-block"><span class="filename">// app.config.ts (Angular 17+)</span><span class="kw">import</span> { <span class="fn">provideStore</span> } <span class="kw">from</span> <span class="str">'@ngrx/store'</span>;
+
+<span class="kw">export const</span> <span class="prp">appConfig</span> = {
+  <span class="prp">providers</span>: [
+    <span class="fn">provideStore</span>({
+      <span class="cm">// slice → reducer mapping</span>
+      <span class="prp">counter</span>: <span class="prp">counterReducer</span>,
+      <span class="prp">users</span>:   <span class="prp">usersReducer</span>,
+    })
+  ]
+};
+
+<span class="cm">// Global state shape:
+// {
+//   counter: { count: 0 },
+//   users:   { list: [], loading: false }
+// }</span></div>
+      </div>
+
+      <!-- SELECTOR -->
+      <div class="concept-card">
+        <div class="concept-header">
+          <div class="concept-dot" style="background:var(--accent-selector)"></div>
+          <span class="concept-num">05</span>
+          <span class="concept-title" style="color:var(--accent-selector)">Selector</span>
+        </div>
+        <p class="concept-desc">Memoized pure functions to query slices of state. Components subscribe to them as Observables. Selectors are composable and recompute only when inputs change.</p>
+        <div class="code-block"><span class="filename">// counter.selectors.ts</span><span class="kw">import</span> { <span class="fn">createSelector</span>, <span class="fn">createFeatureSelector</span> } <span class="kw">from</span> <span class="str">'@ngrx/store'</span>;
+
+<span class="cm">// 1. Point to feature slice</span>
+<span class="kw">const</span> <span class="prp">selectCounter</span> = <span class="fn">createFeatureSelector</span>&lt;<span class="cls">CounterState</span>&gt;(
+  <span class="str">'counter'</span>
+);
+
+<span class="cm">// 2. Derive specific value</span>
+<span class="kw">export const</span> <span class="prp">selectCount</span> = <span class="fn">createSelector</span>(
+  <span class="prp">selectCounter</span>,
+  (<span class="prp">state</span>) =&gt; <span class="prp">state</span>.<span class="prp">count</span>
+);
+
+<span class="cm">// 3. Compose selectors</span>
+<span class="kw">export const</span> <span class="prp">selectIsPositive</span> = <span class="fn">createSelector</span>(
+  <span class="prp">selectCount</span>,
+  (<span class="prp">count</span>) =&gt; <span class="prp">count</span> &gt; <span class="num">0</span>
+);</div>
+      </div>
+
+      <!-- EFFECTS -->
+      <div class="concept-card">
+        <div class="concept-header">
+          <div class="concept-dot" style="background:var(--accent-effect)"></div>
+          <span class="concept-num">06</span>
+          <span class="concept-title" style="color:var(--accent-effect)">Effects</span>
+        </div>
+        <p class="concept-desc">Side-effect handlers. They listen to Actions, do async work (HTTP, localStorage, timers), and dispatch new Actions with the result.</p>
+        <div class="code-block"><span class="filename">// users.effects.ts</span><span class="kw">@Injectable</span>()
+<span class="kw">export class</span> <span class="cls">UsersEffects</span> {
+
+  <span class="prp">loadUsers</span>$ = <span class="fn">createEffect</span>(() =&gt;
+    <span class="kw">this</span>.<span class="prp">actions</span>$.pipe(
+      <span class="cm">// Listen for this action</span>
+      <span class="fn">ofType</span>(<span class="prp">loadUsers</span>),
+
+      <span class="cm">// Switch to HTTP call</span>
+      <span class="fn">switchMap</span>(() =&gt;
+        <span class="kw">this</span>.<span class="prp">http</span>.<span class="fn">get</span>&lt;<span class="cls">User</span>[]&gt;(<span class="str">'/api/users'</span>).<span class="fn">pipe</span>(
+          <span class="fn">map</span>(<span class="prp">users</span> =&gt; <span class="fn">loadUsersSuccess</span>({ <span class="prp">users</span> })),
+          <span class="fn">catchError</span>(<span class="prp">err</span> =&gt; <span class="fn">of</span>(<span class="fn">loadUsersFailure</span>({ <span class="prp">err</span> })))
+        )
+      )
+    )
+  );
+
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> <span class="prp">actions</span>$: <span class="cls">Actions</span>,
+    <span class="kw">private</span> <span class="prp">http</span>: <span class="cls">HttpClient</span>
+  ) {}
+}</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- STEP-BY-STEP WALKTHROUGH -->
+  <section class="walkthrough animate-in">
+    <h2 class="walk-title">Full Request <span>Walkthrough</span></h2>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);margin-bottom:40px;">
+      Scenario: User clicks "Load Users" button → API fetch → render list
+    </p>
+
+    <div class="step-list">
+
+      <div class="step">
+        <div class="step-dot" style="background:var(--accent-component)"></div>
+        <div class="step-num">Step 01</div>
+        <div class="step-heading" style="color:var(--accent-component)">Component dispatches an Action</div>
+        <p class="step-body">The user clicks a button. The component calls <code style="color:var(--accent-action)">store.dispatch(loadUsers())</code>. This sends a plain action object <code style="color:var(--accent-action)">{ type: '[Users] Load Users' }</code> into the NgRx system. The component itself does zero async work.</p>
+        <div class="code-block"><span class="fn">onLoadClick</span>() {
+  <span class="kw">this</span>.<span class="prp">store</span>.<span class="fn">dispatch</span>(<span class="fn">loadUsers</span>());
+  <span class="cm">// dispatches: { type: '[Users] Load Users' }</span>
+}</div>
+      </div>
+
+      <div class="step">
+        <div class="step-dot" style="background:var(--accent-effect)"></div>
+        <div class="step-num">Step 02</div>
+        <div class="step-heading" style="color:var(--accent-effect)">Effect intercepts and calls the API</div>
+        <p class="step-body">NgRx Effects listens to the action stream. The <code>ofType(loadUsers)</code> operator filters only this action. Then <code>switchMap</code> cancels any prior request and starts an HTTP call. This keeps your reducer pure — no async code ever lives there.</p>
+        <div class="code-block"><span class="fn">ofType</span>(<span class="prp">loadUsers</span>),       <span class="cm">// filter action</span>
+<span class="fn">switchMap</span>(() =&gt;          <span class="cm">// cancel prev, start new</span>
+  <span class="prp">http</span>.<span class="fn">get</span>(<span class="str">'/api/users'</span>)  <span class="cm">// HTTP call</span>
+)</div>
+      </div>
+
+      <div class="step">
+        <div class="step-dot" style="background:var(--accent-action)"></div>
+        <div class="step-num">Step 03</div>
+        <div class="step-heading" style="color:var(--accent-action)">Effect dispatches a result Action</div>
+        <p class="step-body">When the API responds, the Effect maps the result to <code>loadUsersSuccess({ users })</code> or <code>loadUsersFailure({ error })</code>. These are new actions dispatched back into the store pipeline. The Effect itself never touches state.</p>
+        <div class="code-block"><span class="fn">map</span>(<span class="prp">users</span> =&gt; <span class="fn">loadUsersSuccess</span>({ <span class="prp">users</span> })),
+<span class="fn">catchError</span>(<span class="prp">err</span> =&gt; <span class="fn">of</span>(<span class="fn">loadUsersFailure</span>({ <span class="prp">err</span> })))</div>
+      </div>
+
+      <div class="step">
+        <div class="step-dot" style="background:var(--accent-reducer)"></div>
+        <div class="step-num">Step 04</div>
+        <div class="step-heading" style="color:var(--accent-reducer)">Reducer processes the Action</div>
+        <p class="step-body">The success action hits the Reducer. The <code>on(loadUsersSuccess, ...)</code> handler runs, returning a brand-new state object with the user list. The reducer is a pure function — same input always gives same output. No side effects, no async, no mutations.</p>
+        <div class="code-block"><span class="fn">on</span>(<span class="prp">loadUsersSuccess</span>, (<span class="prp">state</span>, { <span class="prp">users</span> }) =&gt; ({
+  ...<span class="prp">state</span>,
+  <span class="prp">list</span>: <span class="prp">users</span>,
+  <span class="prp">loading</span>: <span class="kw">false</span>,
+  <span class="prp">error</span>: <span class="kw">null</span>
+}))</div>
+      </div>
+
+      <div class="step">
+        <div class="step-dot" style="background:var(--accent-store)"></div>
+        <div class="step-num">Step 05</div>
+        <div class="step-heading" style="color:var(--accent-store)">Store emits new state</div>
+        <p class="step-body">The Store updates its internal state tree with the new slice from the reducer. All active selectors are notified. Only selectors whose input has changed will recompute and emit — this is memoization at work.</p>
+        <div class="code-block"><span class="cm">// Global state BEFORE</span>
+{ <span class="prp">users</span>: { <span class="prp">list</span>: [], <span class="prp">loading</span>: <span class="kw">true</span> } }
+
+<span class="cm">// Global state AFTER</span>
+{ <span class="prp">users</span>: { <span class="prp">list</span>: [<span class="str">'Alice'</span>, <span class="str">'Bob'</span>], <span class="prp">loading</span>: <span class="kw">false</span> } }</div>
+      </div>
+
+      <div class="step">
+        <div class="step-dot" style="background:var(--accent-selector)"></div>
+        <div class="step-num">Step 06</div>
+        <div class="step-heading" style="color:var(--accent-selector)">Selector re-derives and emits</div>
+        <p class="step-body">The selector <code>selectUsers</code> detects its input changed and emits the new user array. The component's Observable automatically updates — Angular's async pipe handles the subscription and re-renders the template. Zero boilerplate.</p>
+        <div class="code-block"><span class="cm">// Component template</span>
+&lt;<span class="prp">li</span> *<span class="fn">ngFor</span>=<span class="str">"let user of users$ | async"</span>&gt;
+  {{ user.<span class="prp">name</span> }}
+&lt;/<span class="prp">li</span>&gt;</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- GOLDEN RULES -->
+  <section class="animate-in">
+    <div class="rules">
+      <h2 class="rules-title">The Golden Rules</h2>
+
+      <div class="rule-item">
+        <span class="rule-icon">🔒</span>
+        <div class="rule-text">
+          <strong>Never mutate state in a Reducer</strong>
+          Always spread or use Immer. <code>state.count++</code> breaks change detection. Always return a new object reference: <code>({ ...state, count: state.count + 1 })</code>.
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-icon">🧼</span>
+        <div class="rule-text">
+          <strong>Keep Reducers pure</strong>
+          No HTTP calls, no Date.now(), no Math.random() in reducers. They must be deterministic — given the same state and action, they always produce the same new state.
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-icon">📦</span>
+        <div class="rule-text">
+          <strong>Actions are events, not commands</strong>
+          Name actions like events that already happened: [Cart] Item Added, [Auth] Login Success. Multiple reducers can respond to the same action independently.
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-icon">⚡</span>
+        <div class="rule-text">
+          <strong>All async work belongs in Effects</strong>
+          HTTP calls, WebSocket messages, localStorage access — put them in Effects. Effects dispatch new actions with results, keeping reducers clean.
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-icon">🔭</span>
+        <div class="rule-text">
+          <strong>Never subscribe to store directly in services</strong>
+          Use selectors. They are memoized (won't recompute unless input changes) and composable. <code>store.select(selectUsers)</code>, not <code>store.pipe(map(s => s.users))</code>.
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-icon">📁</span>
+        <div class="rule-text">
+          <strong>Organize by feature slice</strong>
+          Keep <code>users.actions.ts</code>, <code>users.reducer.ts</code>, <code>users.effects.ts</code>, <code>users.selectors.ts</code> together in a <code>/users/store/</code> folder. Use feature states (<code>StoreModule.forFeature</code>) for lazy modules.
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- COMPLETE EXAMPLE -->
+  <section class="animate-in" style="margin-bottom: 80px;">
+    <p class="section-label">// Complete Working Example (Users Feature)</p>
+
+    <div class="code-block" style="font-size:11.5px;line-height:2;">
+<span class="filename">// ── users.actions.ts ────────────────────────────────</span>
+<span class="kw">export const</span> <span class="prp">loadUsers</span>         = <span class="fn">createAction</span>(<span class="str">'[Users] Load Users'</span>);
+<span class="kw">export const</span> <span class="prp">loadUsersSuccess</span>  = <span class="fn">createAction</span>(<span class="str">'[Users] Load Success'</span>,  <span class="fn">props</span>&lt;{ <span class="prp">users</span>: <span class="cls">User</span>[] }&gt;());
+<span class="kw">export const</span> <span class="prp">loadUsersFailure</span>  = <span class="fn">createAction</span>(<span class="str">'[Users] Load Failure'</span>,  <span class="fn">props</span>&lt;{ <span class="prp">error</span>: <span class="kw">string</span> }&gt;());
+
+<span class="filename">// ── users.reducer.ts ────────────────────────────────</span>
+<span class="kw">interface</span> <span class="cls">UsersState</span> { <span class="prp">list</span>: <span class="cls">User</span>[]; <span class="prp">loading</span>: <span class="kw">boolean</span>; <span class="prp">error</span>: <span class="kw">string</span> | <span class="kw">null</span>; }
+<span class="kw">const</span> <span class="prp">init</span>: <span class="cls">UsersState</span> = { <span class="prp">list</span>: [], <span class="prp">loading</span>: <span class="kw">false</span>, <span class="prp">error</span>: <span class="kw">null</span> };
+
+<span class="kw">export const</span> <span class="prp">usersReducer</span> = <span class="fn">createReducer</span>(<span class="prp">init</span>,
+  <span class="fn">on</span>(<span class="prp">loadUsers</span>,        <span class="prp">state</span> =&gt; ({ ...<span class="prp">state</span>, <span class="prp">loading</span>: <span class="kw">true</span>,  <span class="prp">error</span>: <span class="kw">null</span>  })),
+  <span class="fn">on</span>(<span class="prp">loadUsersSuccess</span>, (<span class="prp">state</span>, { <span class="prp">users</span> }) =&gt; ({ ...<span class="prp">state</span>, <span class="prp">loading</span>: <span class="kw">false</span>, <span class="prp">list</span>: <span class="prp">users</span> })),
+  <span class="fn">on</span>(<span class="prp">loadUsersFailure</span>, (<span class="prp">state</span>, { <span class="prp">error</span> }) =&gt; ({ ...<span class="prp">state</span>, <span class="prp">loading</span>: <span class="kw">false</span>, <span class="prp">error</span>  })),
+);
+
+<span class="filename">// ── users.selectors.ts ──────────────────────────────</span>
+<span class="kw">const</span> <span class="prp">sel</span> = <span class="fn">createFeatureSelector</span>&lt;<span class="cls">UsersState</span>&gt;(<span class="str">'users'</span>);
+<span class="kw">export const</span> <span class="prp">selectUsers</span>   = <span class="fn">createSelector</span>(<span class="prp">sel</span>, <span class="prp">s</span> =&gt; <span class="prp">s</span>.<span class="prp">list</span>);
+<span class="kw">export const</span> <span class="prp">selectLoading</span> = <span class="fn">createSelector</span>(<span class="prp">sel</span>, <span class="prp">s</span> =&gt; <span class="prp">s</span>.<span class="prp">loading</span>);
+<span class="kw">export const</span> <span class="prp">selectError</span>   = <span class="fn">createSelector</span>(<span class="prp">sel</span>, <span class="prp">s</span> =&gt; <span class="prp">s</span>.<span class="prp">error</span>);
+<span class="kw">export const</span> <span class="prp">selectCount</span>   = <span class="fn">createSelector</span>(<span class="prp">selectUsers</span>, <span class="prp">u</span> =&gt; <span class="prp">u</span>.<span class="prp">length</span>);
+
+<span class="filename">// ── users.effects.ts ────────────────────────────────</span>
+<span class="kw">@Injectable</span>()
+<span class="kw">export class</span> <span class="cls">UsersEffects</span> {
+  <span class="prp">load</span>$ = <span class="fn">createEffect</span>(() =&gt;
+    <span class="kw">this</span>.<span class="prp">actions</span>$.<span class="fn">pipe</span>(
+      <span class="fn">ofType</span>(<span class="prp">loadUsers</span>),
+      <span class="fn">switchMap</span>(() =&gt; <span class="kw">this</span>.<span class="prp">http</span>.<span class="fn">get</span>&lt;<span class="cls">User</span>[]&gt;(<span class="str">'/api/users'</span>).<span class="fn">pipe</span>(
+        <span class="fn">map</span>(<span class="prp">users</span> =&gt; <span class="fn">loadUsersSuccess</span>({ <span class="prp">users</span> })),
+        <span class="fn">catchError</span>(<span class="prp">err</span> =&gt; <span class="fn">of</span>(<span class="fn">loadUsersFailure</span>({ <span class="prp">error</span>: <span class="prp">err</span>.<span class="prp">message</span> })))
+      ))
+    )
+  );
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prp">actions</span>$: <span class="cls">Actions</span>, <span class="kw">private</span> <span class="prp">http</span>: <span class="cls">HttpClient</span>) {}
+}
+
+<span class="filename">// ── users.component.ts ──────────────────────────────</span>
+<span class="kw">export class</span> <span class="cls">UsersComponent</span> <span class="kw">implements</span> <span class="cls">OnInit</span> {
+  <span class="prp">users</span>$   = <span class="kw">this</span>.<span class="prp">store</span>.<span class="fn">select</span>(<span class="prp">selectUsers</span>);
+  <span class="prp">loading</span>$ = <span class="kw">this</span>.<span class="prp">store</span>.<span class="fn">select</span>(<span class="prp">selectLoading</span>);
+  <span class="prp">error</span>$   = <span class="kw">this</span>.<span class="prp">store</span>.<span class="fn">select</span>(<span class="prp">selectError</span>);
+
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prp">store</span>: <span class="cls">Store</span>) {}
+
+  <span class="fn">ngOnInit</span>() { <span class="kw">this</span>.<span class="prp">store</span>.<span class="fn">dispatch</span>(<span class="fn">loadUsers</span>()); }
+}</div>
+  </section>
+
+</div>
+
+<footer>
+  NgRx v17+ · Angular 17+ · RxJS Powered · Unidirectional Data Flow
+</footer>
+
+<script>
+  // Intersection Observer for scroll animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.animate-in').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
